@@ -216,6 +216,45 @@ class QueueWorkerTest extends TestCase {
         $this->assertStringContainsString('does not exist', $repo->updatedData['error']);
     }
 
+    public function testNullHandlerClassIsMarkedAsFailed() {
+        $job = [
+            'id' => 4,
+            'handler_class' => null,
+            'payload' => serialize(new TestEventForQueue()),
+            'attempts' => 0
+        ];
+
+        $repo = new class($job) implements JobRepositoryInterface {
+            public $updatedData = null;
+            public function __construct(private array $job) {}
+            public function create(array $data): int { return 0; }
+            public function findPending(int $limit = 10): array { return [$this->job]; }
+            public function update(int $id, array $data): bool {
+                $this->updatedData = $data;
+                return true;
+            }
+            public function claim(int $id, string $startedAt, int $attempts): bool { return true; }
+            private bool $served = false;
+            public function claimNextPending(string $startedAt): ?array {
+                if ($this->served) return null;
+                $this->served = true;
+                $this->job['attempts']++;
+                return $this->job;
+            }
+            public function deleteByStatusAndAge(string $status, int $hours): int { return 0; }
+        };
+
+        $container = new Container();
+        $command = new QueueWorkCommand($repo, $container);
+
+        ob_start();
+        $command->execute();
+        ob_end_clean();
+
+        $this->assertEquals('failed', $repo->updatedData['status']);
+        $this->assertStringContainsString('does not exist or is invalid', $repo->updatedData['error']);
+    }
+
     public function testClaimNextPendingConcreteRepository() {
         $db = \App\Core\Database::getConnection();
         $db->exec("DELETE FROM jobs");

@@ -286,11 +286,12 @@ class BackupServiceTest extends TestCase {
 
         // Verify the expected call sequence
         $expected = [
-            'beginTransaction',
             'setForeignKeyChecks:false',
+            'beginTransaction',
             'getTables',
             'dropTable:test_table',
             'applyMigrations',
+            'setForeignKeyChecks:false',
             'truncateTable:test_table',
             'insertRow:test_table',
             'commit',
@@ -390,11 +391,12 @@ class BackupServiceTest extends TestCase {
 
         // Verify the expected call sequence handles the implicit commit gracefully by starting a second transaction!
         $expected = [
-            'beginTransaction',
             'setForeignKeyChecks:false',
+            'beginTransaction',
             'getTables',
             'dropTable:test_table',
             'applyMigrations',
+            'setForeignKeyChecks:false',
             'beginTransaction', // Started a second transaction!
             'truncateTable:test_table',
             'insertRow:test_table',

@@ -95,8 +95,8 @@ class QueueWorkCommand implements CommandInterface {
                 throw new \App\Core\UnrecoverableJobException("Corrupt job payload: Payload is not a valid serialized Event object.");
             }
             
-            if (!class_exists($handlerClass)) {
-                throw new \App\Core\UnrecoverableJobException("Job handler class '{$handlerClass}' does not exist.");
+            if (!is_string($handlerClass) || !class_exists($handlerClass)) {
+                throw new \App\Core\UnrecoverableJobException("Job handler class '{$handlerClass}' does not exist or is invalid.");
             }
 
             /** @var ListenerInterface|ShouldQueue $handler */
@@ -123,7 +123,7 @@ class QueueWorkCommand implements CommandInterface {
             // Resolve handler settings if it implements ShouldQueue (it should) unless it is unrecoverable
             if (!($e instanceof \App\Core\UnrecoverableJobException)) {
                 try {
-                    if (class_exists($handlerClass) && is_subclass_of($handlerClass, \App\Core\Events\ShouldQueue::class)) {
+                    if (is_string($handlerClass) && class_exists($handlerClass) && is_subclass_of($handlerClass, \App\Core\Events\ShouldQueue::class)) {
                         $handler = $this->container->get($handlerClass);
                         $maxTries = $handler->getTries();
                         $delayMinutes = $handler->getRetryDelay();
