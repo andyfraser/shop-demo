@@ -243,8 +243,8 @@ The system auto-discovers commands in `src/Commands/`. The active scheduled task
 Command                   Schedule       Description
 --------------------------------------------------------------------------------------
 queue:work                everyMinute    Processes pending background jobs.
-cart:recover              hourly         Scans abandoned carts & fires recovery events.
-auth:clean-tokens         daily          Prunes expired user remember-me tokens.
+recover-carts             hourly         Scans abandoned carts & fires recovery events.
+auth:cleanup-tokens       daily          Prunes expired user remember-me tokens.
 queue:cleanup             daily          Cleans up completed/failed background jobs.
 logs:rotate               daily          Rotates log files and purges logs past retention.
 images:cleanup            weekly         Removes orphaned product image files.
@@ -443,6 +443,6 @@ php cli/console.php schedule:pause
 php cli/console.php schedule:resume
 
 # Run a specific command manually
-php cli/console.php cart:recover
+php cli/console.php recover-carts
 php cli/console.php logs:rotate
 ```

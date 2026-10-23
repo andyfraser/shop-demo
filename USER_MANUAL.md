@@ -137,6 +137,7 @@ The dashboard provides an immediate overview of your business:
 *   **Role Control:** Manage users and assign `Admin` or `Customer` roles.
 *   **Delivery Tiers:** Configure shipping options with specific costs and "Free Shipping" thresholds.
 *   **Backup & Restore:** Safeguard your data by exporting the entire database to your local machine. Restore your shop's state by uploading a previous backup file.
+*   **Scheduled Tasks:** Monitor periodic tasks at `/admin/scheduler`, review execution history, trigger due commands manually, toggle the global scheduler pause, and manage Web Cron tokens.
 
 ---
 
@@ -207,8 +208,8 @@ The logging system follows the PHP Standard Recommendation for logging (PSR-3). 
 *   **Vanilla PHP 8:** Zero external dependencies (No Laravel, Symfony, or Composer).
 *   **Dependency Inversion:** Use of Interfaces for all service and repository logic to ensure decoupling and follow the SOLID principles.
 *   **Repository Pattern:** A dedicated data access layer that decouples business logic from SQL queries. Every entity has a Repository that implements a corresponding interface.
-*   **DI Container:** Custom container (`App\Core\Container`) with autowiring, interface mapping support, and automatic circular dependency detection. Service registrations are centralized in `config/services.php`.
-*   **Event-Driven Architecture:** Decouples core business logic from side effects. For example, when an order is placed, an `OrderPlaced` event is dispatched, which triggers the `OrderListener` to send emails and the `InventoryListener` to update stock levels.
+*   **DI Container:** Custom container (`App\Core\Container`) with autowiring, interface mapping support, and automatic circular dependency detection. Service registrations are centralized in `config/services.php`. (See [DEPENDENCY_INJECTION.md](file:///Users/andy/dev/shop-demo/DEPENDENCY_INJECTION.md) for full architecture).
+*   **Event-Driven Architecture:** Decouples core business logic from side effects. For example, when an order is placed, an `OrderPlaced` event is dispatched, which triggers the `OrderListener` to send emails and the `InventoryListener` to update stock levels. (See [EVENTS_AND_SCHEDULER.md](file:///Users/andy/dev/shop-demo/EVENTS_AND_SCHEDULER.md) for event and scheduler architecture).
 *   **MVC Pattern:** Strict separation of Controllers, Services, Repositories, Models, and Views.
 *   **Front Controller:** All traffic routes through `public/index.php`, which initializes the DI system and sets up global error handling.
 
@@ -293,21 +294,30 @@ php cli/console.php maintenance:up          # Bring the store back online
 php cli/console.php recover-carts
 php cli/console.php images:cleanup
 php cli/console.php logs:rotate
+php cli/console.php auth:cleanup-tokens      # Prune expired remember-me tokens
 php cli/console.php queue:work              # Process pending background jobs
 php cli/console.php queue:cleanup           # Clean up completed/failed jobs from queue
 ```
+
+### Web Cron (Alternative to CLI Cron)
+For hosting environments without command-line crontab access, you can trigger the scheduler via an HTTP GET request using your secure Web Cron token:
+```bash
+curl -s "https://yourshop.com/admin/scheduler/cron?token=YOUR_CRON_SECURITY_TOKEN"
+```
+The security token can be viewed and regenerated from the **Admin > Scheduled Tasks** (`/admin/scheduler`) control panel.
 
 ### How it Works
 The scheduler tracks the execution of each task in the `scheduled_tasks` database table. It ensures that tasks registered with a specific frequency only run once during their respective periods, even if the `schedule:run` command is executed every minute.
 
 If the scheduler is paused via `schedule:pause`, it will skip all tasks and log a notification until `schedule:resume` is called.
 
-**Maintenance Mode:** When the store is "down", all non-admin visitors are redirected to a maintenance page. Admins can still access the site to perform updates or tests. This state is tracked via a `storage/framework/down` file (or similar, depending on implementation).
+**Maintenance Mode:** When the store is "down", all non-admin visitors are redirected to a maintenance page. Admins can still access the storefront and management views. This state is tracked in the database via the `settings` table (`maintenance_mode = '1'`).
 
 Common tasks include:
-*   **`recover-carts`**: Sends email reminders for abandoned carts (Daily).
+*   **`recover-carts`**: Sends email reminders for abandoned carts (Hourly).
 *   **`logs:rotate`**: Rotates and compresses application logs daily using a memory-efficient chunked stream reader (Daily).
 *   **`images:cleanup`**: Removes orphaned images that are no longer referenced by any product (Weekly).
+*   **`auth:cleanup-tokens`**: Prunes expired user remember-me tokens from the database (Daily).
 *   **`queue:work`**: Processes pending background jobs in the database queue (Every Minute).
 *   **`queue:cleanup`**: Purges completed and failed background jobs based on Admin retention settings (Daily).
 
@@ -315,6 +325,8 @@ Supported frequencies include:
 *   **High-Frequency:** `everyMinute`, `everyFiveMinutes`, `everyFifteenMinutes`, `everyThirtyMinutes`
 *   **Standard:** `hourly`, `twiceDaily` (every 12 hours), `daily`, `weekdays` (Mon-Fri)
 *   **Long-Term:** `weekly`, `monthly`, `yearly`
+
+👉 *For full architectural documentation, worker retry flowcharts, and custom command creation guides, see [EVENTS_AND_SCHEDULER.md](file:///Users/andy/dev/shop-demo/EVENTS_AND_SCHEDULER.md).*
 
 ---
 
@@ -347,6 +359,8 @@ Completed and failed background jobs are stored in history for logging and debug
 - **Retention Settings:** Managed dynamically in **Admin > Settings > Background Jobs**:
   - *Cleanup Completed (hours):* Keep completed jobs in history (Default: `24` hours).
   - *Cleanup Failed (days):* Keep failed jobs in history for troubleshooting (Default: `7` days).
+
+👉 *For technical details, sequence diagrams, and how to define custom async jobs, see [EVENTS_AND_SCHEDULER.md](file:///Users/andy/dev/shop-demo/EVENTS_AND_SCHEDULER.md).*
 
 ---
 

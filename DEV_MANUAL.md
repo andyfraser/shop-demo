@@ -11,6 +11,7 @@ This manual documents specific development workflows, architecture guidelines, c
 *   **Run All Unit Tests:** `php tests/run.php`
 *   **Run Local Dev Server:** `php -S localhost:8080 -t public`
 *   **Run Scheduler Tasks (Every Min):** `php cli/console.php schedule:run`
+*   **Pause/Resume Scheduler:** `php cli/console.php schedule:pause` / `schedule:resume`
 *   **Process Pending Background Jobs:** `php cli/console.php queue:work`
 *   **Clean Up Background Jobs History:** `php cli/console.php queue:cleanup`
 
@@ -39,6 +40,7 @@ This manual documents specific development workflows, architecture guidelines, c
     ) {}
     ```
 *   **Service Registration:** You MUST register all new interface-to-concrete mappings in `config/services.php` (or granular files under `config/services/`) so the custom Dependency Injection container (`App\Core\Container`) can resolve and autowire them.
+*   👉 **Comprehensive Deep-Dive:** See [DEPENDENCY_INJECTION.md](file:///Users/andy/dev/shop-demo/DEPENDENCY_INJECTION.md) for full container architecture, autowiring lifecycle, and step-by-step guides.
 
 ### 2. Repository Pattern
 *   All database interactions must be completely isolated in Repository classes.
@@ -133,6 +135,8 @@ By default, the queue worker ([QueueWorkCommand](file:///Users/andy/dev/shop-dem
        new MyCustomJobEvent($jobDataPayload)
    );
    ```
+
+*   👉 **Comprehensive Deep-Dive:** See [EVENTS_AND_SCHEDULER.md](file:///Users/andy/dev/shop-demo/EVENTS_AND_SCHEDULER.md) for full documentation on event dispatching, asynchronous workers, exponential backoff, and recurring task schedules.
 
 ---
 
