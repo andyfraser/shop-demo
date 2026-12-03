@@ -16,6 +16,7 @@ use App\Services\PricingServiceInterface;
 use App\Services\VirtualProductServiceInterface;
 use App\Services\Payment\PaymentServiceInterface;
 use App\Services\CurrencyServiceInterface;
+use App\Services\SecurityServiceInterface;
 
 class ApiCheckoutController {
     public function __construct(
@@ -29,7 +30,8 @@ class ApiCheckoutController {
         private PricingServiceInterface $pricingService,
         private Validator $validator,
         private VirtualProductServiceInterface $virtualProductService,
-        private CurrencyServiceInterface $currencyService
+        private CurrencyServiceInterface $currencyService,
+        private SecurityServiceInterface $securityService
     ) {}
 
     /**
@@ -330,11 +332,14 @@ class ApiCheckoutController {
                 ], 400);
             }
         } catch (\Exception $e) {
+            $msg = (defined('DEBUG_MODE') && DEBUG_MODE)
+                ? 'Failed to process order: ' . $e->getMessage()
+                : 'Failed to process order. Please try again later.';
             return new JsonResponse([
                 'success' => false,
                 'error' => [
                     'code' => 'CHECKOUT_ERROR',
-                    'message' => 'Failed to process order: ' . $e->getMessage()
+                    'message' => $msg
                 ]
             ], 500);
         }
@@ -435,6 +440,17 @@ class ApiCheckoutController {
      * Lookup guest/any order by reference and email.
      */
     public function lookup(Request $request): Response {
+        $ip = $request->getServer('REMOTE_ADDR', '127.0.0.1');
+        if ($this->securityService->isRateLimited('api_order_lookup', $ip, 10, 900)) {
+            return new JsonResponse([
+                'success' => false,
+                'error' => [
+                    'code' => 'RATE_LIMITED',
+                    'message' => 'Too many order lookup attempts. Please try again later.'
+                ]
+            ], 429);
+        }
+
         $post = $request->getPost();
         $reference = trim($post['order_reference'] ?? '');
         $reference = urldecode($reference);
@@ -455,6 +471,7 @@ class ApiCheckoutController {
 
         $order = $this->orderService->findById($parsedId);
         if (!$order || strcasecmp(trim($order->customer_email), $email) !== 0) {
+            $this->securityService->recordRateLimit('api_order_lookup', $ip);
             return new JsonResponse([
                 'success' => false,
                 'error' => [
@@ -463,6 +480,8 @@ class ApiCheckoutController {
                 ]
             ], 404);
         }
+
+        $this->securityService->clearRateLimit('api_order_lookup', $ip);
 
         return new JsonResponse([
             'success' => true,

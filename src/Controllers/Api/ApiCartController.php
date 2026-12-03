@@ -26,7 +26,17 @@ class ApiCartController {
         $productId = (int)$request->getPost('product_id');
         $qty = (int)$request->getPost('quantity', 1);
         $variantId = $request->getPost('variant_id') ? (int)$request->getPost('variant_id') : null;
-        $metadata = $request->getPost('metadata') ?: null;
+        $rawMetadata = $request->getPost('metadata');
+        if ($rawMetadata !== null && $rawMetadata !== '' && !is_array($rawMetadata)) {
+            return new JsonResponse([
+                'success' => false,
+                'error' => [
+                    'code' => 'INVALID_INPUT',
+                    'message' => 'Metadata must be a valid key-value object.'
+                ]
+            ], 400);
+        }
+        $metadata = is_array($rawMetadata) && !empty($rawMetadata) ? $rawMetadata : null;
 
         if (!$productId || $qty <= 0) {
             return new JsonResponse([
@@ -49,10 +59,19 @@ class ApiCartController {
             ], 404);
         }
 
-        // Verify stock for variants
+        // Verify variant ownership and stock
         if ($variantId) {
             $variant = $this->productService->findVariantById($variantId);
-            if (!$variant || $variant->stock < $qty) {
+            if (!$variant || (int)$variant->product_id !== $productId) {
+                return new JsonResponse([
+                    'success' => false,
+                    'error' => [
+                        'code' => 'INVALID_VARIANT',
+                        'message' => 'Selected variant does not belong to this product.'
+                    ]
+                ], 400);
+            }
+            if ($variant->stock < $qty) {
                 return new JsonResponse([
                     'success' => false,
                     'error' => [

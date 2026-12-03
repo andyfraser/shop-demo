@@ -33,4 +33,9 @@ return [
         'log_retention_days' => 30,
         'server_port' => 8000,
     ],
+
+    // API settings (restrict allowed_cors_origins in production)
+    'api' => [
+        'allowed_cors_origins' => ['*'],
+    ],
 ];

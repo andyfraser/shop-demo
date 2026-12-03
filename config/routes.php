@@ -219,7 +219,7 @@ return [
     ['method' => 'GET',  'path' => '/api/v1/delivery-options',      'handler' => [\App\Controllers\Api\ApiCheckoutController::class, 'getDeliveryOptions']],
     ['method' => 'GET',  'path' => '/api/v1/account/addresses',    'handler' => [\App\Controllers\Api\ApiCheckoutController::class, 'getAddresses'], 'middlewares' => [\App\Middleware\ApiAuthMiddleware::class]],
     ['method' => 'POST', 'path' => '/api/v1/account/addresses/save', 'handler' => [\App\Controllers\Api\ApiCheckoutController::class, 'saveAddress'], 'middlewares' => [\App\Middleware\ApiAuthMiddleware::class]],
-    ['method' => 'POST', 'path' => '/api/v1/checkout',             'handler' => [\App\Controllers\Api\ApiCheckoutController::class, 'process']],
+    ['method' => 'POST', 'path' => '/api/v1/checkout',             'handler' => [\App\Controllers\Api\ApiCheckoutController::class, 'process'], 'middlewares' => [\App\Middleware\ApiVerifiedMiddleware::class]],
     ['method' => 'GET',  'path' => '/api/v1/orders',               'handler' => [\App\Controllers\Api\ApiCheckoutController::class, 'index'], 'middlewares' => [\App\Middleware\ApiAuthMiddleware::class]],
     ['method' => 'GET',  'path' => '/api/v1/orders/:id',           'handler' => [\App\Controllers\Api\ApiCheckoutController::class, 'show'], 'middlewares' => [\App\Middleware\ApiAuthMiddleware::class]],
     ['method' => 'POST', 'path' => '/api/v1/orders/lookup',         'handler' => [\App\Controllers\Api\ApiCheckoutController::class, 'lookup']],
